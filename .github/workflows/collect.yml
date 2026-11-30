@@ -1,0 +1,27 @@
+name: Collect trip updates
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests python-dotenv gtfs-realtime-bindings
+      - run: python src/data_collection.py --once
+        env:
+          PTV_API_KEY: ${{ secrets.PTV_API_KEY }}
+          TRIP_UPDATES_URL: ${{ secrets.TRIP_UPDATES_URL }}
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -f data/raw/trip_updates
+          git commit -m "Collect trip updates" || echo "No changes"
+          git pull --rebase
+          git push
