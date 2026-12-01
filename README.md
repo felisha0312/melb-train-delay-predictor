@@ -1,33 +1,44 @@
-# Melbourne Train Delay Predictor
+# 🚆 Melbourne Train Delay Predictor
 
-Predicting Melbourne metro train delays using Victorian public transport open data and weather, with an interactive Streamlit demo.
+Predicting delays on Melbourne's metropolitan trains from live
+Transport Victoria data, combined with weather data.
 
-Work in progress: currently collecting live delay data.
+**Status:** collecting data (officially started 1 Dec 2026). Exploration, cleaning and a basic dashboard are working. The model comes next.
 
-## Data sources
-- **GTFS Realtime – Trip Updates (Metro Train)**: live delays, collected every 5-15 minutes via GitHub Actions. Source: [Transport Victoria Open Data](https://opendata.transport.vic.gov.au), CC BY 4.0.
-- **GTFS Schedule**: static timetable (routes, stops, trips). Same portal, CC BY 4.0.
-- **Weather**: Open-Meteo historical API (planned).
+## Why
+Delays affect thousands of commuters every day. This project asks which lines, times and weather conditions make a delay more likely and whether they can be predicted ahead of time.
 
-## Setup
-1. Clone the repo and create a virtual environment.
-2. `pip install -r requirements-dev.txt`
-3. Get a free API key from the Transport Victoria Open Data portal and create a `.env` file:
-   ```
-   PTV_API_KEY=your_key
-   TRIP_UPDATES_URL=https://api.opendata.transport.vic.gov.au/opendata/public-transport/gtfs/realtime/v1/metro/trip-updates
-   ```
-4. Download **GTFS Schedule** from the portal, open folder `2` (Metropolitan Train), and extract `google_transit.zip` into `data/raw/gtfs_static/`.
-5. Run `python src/data_collection.py` to collect data locally.
+## Data
+- **GTFS Realtime trip updates** (Transport Victoria Open Data API):
+  live delay at every stop, collected every 10 minutes.
+- **GTFS static timetable:** line and station names.
+- **Open-Meteo:** hourly Melbourne rain, temperature and wind.
+
+## How it works
+1. **Collection:** a GitHub Actions workflow (`collect.yml`) saves a snapshot every 10 minutes. It's started by cron-job org, because GitHub's own schedule is unreliable on the free plan.
+2. **Weather:** `src/weather.py` downloads hourly weather for any date range.
+3. **Cleaning:** `src/preprocessing.py` adds line and station names, converts to Melbourne time, computes delay in minutes and removes duplicate observations.
+4. **Exploration:** `notebooks/` holds the analysis and charts.
+5. **App:** `app/app.py` is a Streamlit dashboard of delays by line and hour.
 
 ## Project structure
-- `src/`: data collection, preprocessing, training
-- `notebooks/`: exploration, feature engineering, modeling
-- `app/`: Streamlit demo
-- `.github/workflows/`: automated data collection
+    .github/workflows/   scheduled data collection
+    app/                 Streamlit dashboard
+    data/raw/            collected data (not committed)
+    notebooks/           exploration
+    src/                 reusable scripts
 
-## Results
-Coming soon.
+## Run it yourself
+    pip install -r requirements.txt
+    python src/weather.py 2026-11-30 2026-12-01
+    streamlit run app/app.py
 
-## License
-MIT. Data © State of Victoria (Department of Transport and Planning), CC BY 4.0.
+You'll need your own Transport Victoria API key to collect data.
+
+## Roadmap
+- [x] Automated data collection
+- [x] Weather download and cleaning pipeline
+- [x] Dashboard skeleton
+- [ ] Delay by hour and weekday analysis
+- [ ] Delay prediction model
+- [ ] Deploy the app
